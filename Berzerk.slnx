@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Berzerk.Core/Berzerk.Core.csproj" />
+    <Project Path="src/Berzerk.Game/Berzerk.Game.csproj" />
+    <Project Path="tests/Berzerk.Core.Tests/Berzerk.Core.Tests.csproj" />
+    <Project Path="tests/Berzerk.Game.Tests/Berzerk.Game.Tests.csproj" />
+  </Folder>
+</Solution>
