@@ -61,7 +61,7 @@ public sealed class BerzerkGame : Microsoft.Xna.Framework.Game
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.Clear(Color.Black);
-        Rectangle dest = DestinationRectangle();
+        Rectangle dest = DestinationRectangle(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
         _spriteBatch.Draw(_raster, dest, Color.White);
         _spriteBatch.End();
@@ -80,12 +80,13 @@ public sealed class BerzerkGame : Microsoft.Xna.Framework.Game
         base.Dispose(disposing);
     }
 
-    private Rectangle DestinationRectangle()
+    // The 192 lines do not fill a television's height. With 12:7 pixels the raster is 10:7,
+    // so it spans the width of a 4:3 frame and leaves black borders above and below.
+    internal static Rectangle DestinationRectangle(int clientWidth, int clientHeight)
     {
-        int clientWidth = GraphicsDevice.Viewport.Width;
-        int clientHeight = GraphicsDevice.Viewport.Height;
-        int renderWidth = (int)Math.Round(Math.Min(clientWidth, clientHeight * 4.0 / 3.0));
-        int renderHeight = (int)Math.Round(renderWidth * 3.0 / 4.0);
+        double frameWidth = Math.Min(clientWidth, clientHeight * 4.0 / 3.0);
+        int renderWidth = (int)Math.Round(frameWidth);
+        int renderHeight = (int)Math.Round(frameWidth * 7.0 / 10.0);
         int offsetX = (clientWidth - renderWidth) / 2;
         int offsetY = (clientHeight - renderHeight) / 2;
         return new Rectangle(offsetX, offsetY, renderWidth, renderHeight);

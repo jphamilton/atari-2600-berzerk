@@ -1,0 +1,77 @@
+name: Release
+
+# Manual only: Actions tab > Release > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, for example 1.1.0
+        required: true
+        type: string
+      draft:
+        description: Create as a draft to review before publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      DRAFT: ${{ inputs.draft }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check version
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.1.0 (no leading v)."
+            exit 1
+          fi
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]]; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --solution Berzerk.slnx --configuration Release
+
+      - name: Publish
+        run: |
+          for rid in win-x64 linux-x64; do
+            dotnet publish src/Berzerk.Game/Berzerk.Game.csproj \
+              --configuration Release \
+              --runtime "$rid" \
+              --self-contained true \
+              --output "out/berzerk-v$VERSION-$rid" \
+              -p:Version="$VERSION" \
+              -p:DebugType=none
+          done
+
+      # tar keeps the Linux executable bit, which an ordinary zip can lose.
+      - name: Package
+        working-directory: out
+        run: |
+          chmod +x "berzerk-v$VERSION-linux-x64/Berzerk.Game"
+          zip -qr "berzerk-v$VERSION-win-x64.zip" "berzerk-v$VERSION-win-x64"
+          tar -czf "berzerk-v$VERSION-linux-x64.tar.gz" "berzerk-v$VERSION-linux-x64"
+
+      - name: Create release
+        run: |
+          gh release create "v$VERSION" \
+            "out/berzerk-v$VERSION-win-x64.zip" \
+            "out/berzerk-v$VERSION-linux-x64.tar.gz" \
+            --target "$GITHUB_SHA" \
+            --title "Berzerk $VERSION" \
+            --generate-notes \
+            --draft="$DRAFT"
