@@ -107,4 +107,12 @@ public sealed class TiaAudioQueueTests
         long queued = submitted - elapsed * TiaAudio.OutputRate / ticksPerSecond;
         Assert.InRange(queued, target - 1, target);
     }
+
+    [Fact]
+    public void Two_loud_channels_mix_without_clipping()
+    {
+        Assert.Equal(TiaAudio.Mix(15, 0) * 2, TiaAudio.Mix(15, 15));
+        Assert.True(TiaAudio.Mix(15, 15) > TiaAudio.Mix(15, 14));
+        Assert.Equal(0, TiaAudio.Mix(0, 0));
+    }
 }

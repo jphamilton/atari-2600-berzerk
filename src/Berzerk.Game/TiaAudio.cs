@@ -12,7 +12,7 @@ internal sealed class TiaAudio : IDisposable
     internal const int BufferCount = QueueAhead + 1;
 
     private const int TiaClock = 31440;
-    private const int LevelScale = 2184;
+    private const int LevelScale = short.MaxValue / 30;
 
     private readonly DynamicSoundEffectInstance _voice = new(OutputRate, AudioChannels.Mono);
     private readonly byte[][] _buffers = new byte[BufferCount][];
@@ -100,6 +100,8 @@ internal sealed class TiaAudio : IDisposable
         return buffers * SamplesPerUpdate;
     }
 
+    internal static short Mix(int level0, int level1) => (short)((level0 + level1) * LevelScale);
+
     private void Fill(byte[] buffer)
     {
         for (int i = 0; i < SamplesPerUpdate; i++)
@@ -112,8 +114,7 @@ internal sealed class TiaAudio : IDisposable
                 _ch1.Clock();
             }
 
-            int mixed = (_ch0.Output * _ch0.Volume + _ch1.Output * _ch1.Volume) * LevelScale;
-            short sample = (short)Math.Clamp(mixed, short.MinValue, short.MaxValue);
+            short sample = Mix(_ch0.Output * _ch0.Volume, _ch1.Output * _ch1.Volume);
             int offset = i * 2;
             buffer[offset] = (byte)sample;
             buffer[offset + 1] = (byte)(sample >> 8);

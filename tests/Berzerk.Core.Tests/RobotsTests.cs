@@ -108,4 +108,40 @@ public sealed class RobotsTests
         simulation.TestSetRobotVert(0, 0x7F);
         Assert.Equal(0x7F, simulation.RobotVert(0));
     }
+
+    [Fact]
+    public void Player_and_robot_collide_on_lit_pixels_not_rectangles()
+    {
+        ReadOnlySpan<byte> player = CartridgeData.PlayerSprites.AsSpan(0, CartridgeData.PlayerHeight);
+        ReadOnlySpan<byte> robot = CartridgeData.RobotGraphics.AsSpan(0, CartridgeData.RobotHeight);
+        Assert.True(Playfield.SpritesOverlap(40, 40, player, false, 40, 40, robot));
+        Assert.False(Playfield.SpritesOverlap(40, 40, player, false, 47, 40, robot));
+        Assert.False(Playfield.SpritesOverlap(40, 40, player, false, 40, 62, robot));
+
+        var simulation = new Simulation();
+        simulation.AdvanceToPlay();
+        simulation.TestForcePlaying();
+        simulation.TestSetRobotMotionDelay(0);
+        simulation.TestSetPlayerPosition(76, 44);
+        simulation.TestSetRobotHoriz(0, 79);
+        simulation.TestSetRobotVert(0, 20);
+        simulation.Tick(FrameInput.None);
+        simulation.Tick(FrameInput.None);
+        Assert.Equal(0, simulation.PlayerAnimationIndex);
+
+        simulation.TestSetRobotHoriz(0, 72);
+        simulation.Tick(FrameInput.None);
+        simulation.Tick(FrameInput.None);
+        Assert.True(simulation.PlayerAnimationIndex >= CartridgeData.PlayerDeathAnim);
+    }
+
+    [Fact]
+    public void New_board_standing_frame_uses_the_returned_random_value()
+    {
+        var simulation = new Simulation();
+        simulation.SeedRandom(1, 0);
+        simulation.TestPlaceRobotsForNewBoard();
+        // Seed bytes step 01/00 -> 02/00 -> 04/00; the returned value is the zero high byte.
+        Assert.Equal(0, simulation.RobotAnimation(7));
+    }
 }

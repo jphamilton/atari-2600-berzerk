@@ -91,7 +91,7 @@ public sealed class BerzerkGame : Microsoft.Xna.Framework.Game
         return new Rectangle(offsetX, offsetY, renderWidth, renderHeight);
     }
 
-    private static FrameInput ReadInput(KeyboardState keyboard)
+    internal static FrameInput ReadInput(KeyboardState keyboard)
     {
         bool up = keyboard.IsKeyDown(Keys.Up) || keyboard.IsKeyDown(Keys.W);
         bool down = keyboard.IsKeyDown(Keys.Down) || keyboard.IsKeyDown(Keys.S);
@@ -100,6 +100,7 @@ public sealed class BerzerkGame : Microsoft.Xna.Framework.Game
         bool fire = keyboard.IsKeyDown(Keys.Space);
         bool select = keyboard.IsKeyDown(Keys.Tab);
         bool reset = keyboard.IsKeyDown(Keys.Enter);
-        return new FrameInput(up, down, left, right, fire, select, reset);
+        // A joystick cannot close opposite directions at once.
+        return new FrameInput(up && !down, down && !up, left && !right, right && !left, fire, select, reset);
     }
 }

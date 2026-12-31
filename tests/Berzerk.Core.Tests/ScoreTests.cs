@@ -107,4 +107,19 @@ public sealed class ScoreTests
         Assert.Equal(DigitKind.Life, frame.Digits[4]);
         Assert.Equal(DigitKind.Life, frame.Digits[5]);
     }
+
+    [Fact]
+    public void Score_color_cycles_with_the_attract_colors()
+    {
+        var simulation = new Simulation();
+        var colors = new HashSet<byte>();
+        for (int i = 0; i < 1200; i++)
+        {
+            colors.Add(simulation.Tick(FrameInput.None).ColorScore);
+        }
+
+        Assert.Contains(CartridgeData.ScoreColor, colors);
+        Assert.True(colors.Count > 2);
+        Assert.Equal(CartridgeData.ScoreColor, simulation.Tick(new FrameInput(Reset: true)).ColorScore);
+    }
 }

@@ -4,72 +4,28 @@ namespace Berzerk.Game;
 
 internal static class NtscPalette
 {
-    private static readonly Color[] Colors = Build();
+    // One row per hue (bits 7-4), one column per luminance (bits 3-1), as 0xRRGGBB.
+    private static readonly int[] Rgb =
+    [
+        0x000000, 0x4A4A4A, 0x6F6F6F, 0x8E8E8E, 0xAAAAAA, 0xC0C0C0, 0xD6D6D6, 0xECECEC,
+        0x484800, 0x69690F, 0x86861D, 0xA2A22A, 0xBBBB35, 0xD2D240, 0xE8E84A, 0xFCFC54,
+        0x7C2C00, 0x904811, 0xA26221, 0xB47A30, 0xC3903D, 0xD2A44A, 0xDFB755, 0xECC860,
+        0x901C00, 0xA33915, 0xB55328, 0xC66C3A, 0xD5824A, 0xE39759, 0xF0AA67, 0xFCBC74,
+        0x940000, 0xA71A1A, 0xB83232, 0xC84848, 0xD65C5C, 0xE46F6F, 0xF08080, 0xFC9090,
+        0x840064, 0x97197A, 0xA8308F, 0xB846A2, 0xC659B3, 0xD46CC3, 0xE07CD2, 0xEC8CE0,
+        0x500084, 0x68199A, 0x7D30AD, 0x9246C0, 0xA459D0, 0xB56CE0, 0xC57CEE, 0xD48CFC,
+        0x140090, 0x331AA3, 0x4E32B5, 0x6848C6, 0x7F5CD5, 0x956FE3, 0xA980F0, 0xBC90FC,
+        0x000094, 0x181AA7, 0x2D32B8, 0x4248C8, 0x545CD6, 0x656FE4, 0x7580F0, 0x8490FC,
+        0x001C88, 0x183B9D, 0x2D57B0, 0x4272C2, 0x548AD2, 0x65A0E1, 0x75B5EF, 0x84C8FC,
+        0x003064, 0x185080, 0x2D6D98, 0x4288B0, 0x54A0C5, 0x65B7D9, 0x75CCEB, 0x84E0FC,
+        0x004030, 0x18624E, 0x2D8169, 0x429E82, 0x54B899, 0x65D1AE, 0x75E7C2, 0x84FCD4,
+        0x004400, 0x1A661A, 0x328432, 0x48A048, 0x5CBA5C, 0x6FD26F, 0x80E880, 0x90FC90,
+        0x143C00, 0x355F18, 0x527E2D, 0x6E9C42, 0x87B754, 0x9ED065, 0xB4E775, 0xC8FC84,
+        0x303800, 0x505916, 0x6D762B, 0x88923E, 0xA0AB4F, 0xB7C25F, 0xCCD86E, 0xE0EC7C,
+        0x482C00, 0x694D14, 0x866A26, 0xA28638, 0xBB9F47, 0xD2B656, 0xE8CC63, 0xFCDF70,
+    ];
+
+    private static readonly Color[] Colors = Array.ConvertAll(Rgb, rgb => new Color(rgb >> 16, (rgb >> 8) & 0xFF, rgb & 0xFF));
 
     public static Color Get(byte tiaColor) => Colors[tiaColor >> 1];
-
-    private static Color[] Build()
-    {
-        var colors = new Color[128];
-        ReadOnlySpan<int> hues =
-        [
-            0, 33, 26, 19, 12, 5, 359, 353, 347, 340, 335, 327, 21, 13, 9, 2,
-        ];
-        for (int color = 0; color < 16; color++)
-        {
-            for (int lum = 0; lum < 8; lum++)
-            {
-                float l = 0.12f + lum * 0.11f;
-                if (color == 0)
-                {
-                    byte g = (byte)Math.Clamp((int)(l * 255), 0, 255);
-                    colors[color * 8 + lum] = new Color(g, g, g);
-                    continue;
-                }
-
-                float h = hues[color];
-                colors[color * 8 + lum] = FromHsl(h, 0.72f, l);
-            }
-        }
-
-        return colors;
-    }
-
-    private static Color FromHsl(float h, float s, float l)
-    {
-        h = (h % 360 + 360) % 360;
-        float c = (1 - Math.Abs(2 * l - 1)) * s;
-        float x = c * (1 - Math.Abs(h / 60 % 2 - 1));
-        float m = l - c / 2;
-        float r, g, b;
-        if (h < 60)
-        {
-            (r, g, b) = (c, x, 0);
-        }
-        else if (h < 120)
-        {
-            (r, g, b) = (x, c, 0);
-        }
-        else if (h < 180)
-        {
-            (r, g, b) = (0, c, x);
-        }
-        else if (h < 240)
-        {
-            (r, g, b) = (0, x, c);
-        }
-        else if (h < 300)
-        {
-            (r, g, b) = (x, 0, c);
-        }
-        else
-        {
-            (r, g, b) = (c, 0, x);
-        }
-
-        return new Color(
-            (byte)Math.Clamp((int)((r + m) * 255), 0, 255),
-            (byte)Math.Clamp((int)((g + m) * 255), 0, 255),
-            (byte)Math.Clamp((int)((b + m) * 255), 0, 255));
-    }
 }

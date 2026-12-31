@@ -140,7 +140,7 @@ internal static class Rasterizer
 
     private static void DrawDigits(FrameSnapshot frame, Color[] pixels)
     {
-        Color color = NtscPalette.Get(CartridgeData.ScoreColor);
+        Color color = NtscPalette.Get(frame.ColorScore);
         const int scoreTop = 180;
         const int left = 50;
         for (int i = 0; i < frame.Digits.Length; i++)

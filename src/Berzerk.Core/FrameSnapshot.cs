@@ -79,6 +79,7 @@ public sealed class FrameSnapshot
     public byte ColorRobot { get; init; }
     public byte ColorPlayfield { get; init; }
     public byte ColorBackground { get; init; }
+    public byte ColorScore { get; init; } = CartridgeData.ScoreColor;
     public byte AudC0 { get; init; }
     public byte AudF0 { get; init; }
     public byte AudV0 { get; init; }

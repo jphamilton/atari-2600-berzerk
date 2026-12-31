@@ -125,6 +125,29 @@ public static class Playfield
         return false;
     }
 
+    public static bool SpritesOverlap(
+        int ax, int aTop, ReadOnlySpan<byte> aGraphic, bool aReflect,
+        int bx, int bTop, ReadOnlySpan<byte> bGraphic)
+    {
+        for (int row = 0; row < aGraphic.Length; row++)
+        {
+            byte bits = aGraphic[row];
+            for (int col = 0; col < 8; col++)
+            {
+                int mask = aReflect ? 1 << col : 0x80 >> col;
+                if ((bits & mask) != 0
+                    && MissileHitsSprite(
+                        ax + col, aTop + row * ScanlinesPerGraphicRow, 1, ScanlinesPerGraphicRow,
+                        bx, bTop, bGraphic.Length, bGraphic))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private static bool BorderSolid(byte playerStartingLocation, int colorClock, int twoLineY)
     {
         byte pf0 = 0xE0;

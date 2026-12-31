@@ -161,6 +161,9 @@ public sealed class Simulation
     {
         _evilOttoHorizPos = horiz;
         _evilOttoVertPos = vert;
+        _prevEvilOttoVertPos = vert;
+        _tempOttoVertPos = (byte)(vert + 16);
+        _ottoVerticalDelta = 1;
         _evilOttoLaunchTimer = timer;
         _ottoVisible = timer >= 3;
     }
@@ -526,8 +529,7 @@ public sealed class Simulation
         {
             _robotVertPos[x] = vert;
             _robotHorizPos[x] = NextRandom();
-            NextRandom();
-            _robotAnimationIndex[x] = (byte)(_randomLo & 7);
+            _robotAnimationIndex[x] = (byte)(NextRandom() & 7);
             vert -= (byte)(CartridgeData.RobotHeight + 1);
         }
 
@@ -819,7 +821,8 @@ public sealed class Simulation
 
     private void DetermineEvilOttoParameters()
     {
-        if (_robotVertPos[CartridgeData.MaxRobots - 2] == 0x7F
+        if ((_frameCount & 1) == 0
+            && _robotVertPos[CartridgeData.MaxRobots - 2] == 0x7F
             && (_gameVariation & (CartridgeData.OttoInvincible | CartridgeData.OttoRebound)) != 0)
         {
             if (_evilOttoLaunchTimer >= 3)
@@ -897,7 +900,6 @@ public sealed class Simulation
             {
                 _evilOttoVertPos = _tempOttoVertPos;
                 _ottoGraphicOffset = 14;
-                DetermineOttoHorizPosition();
                 return;
             }
         }
@@ -1539,7 +1541,6 @@ public sealed class Simulation
         }
 
         int playerDisplayHeight = Playfield.DisplayHeight(CartridgeData.PlayerHeight);
-        int robotDisplayHeight = Playfield.DisplayHeight(CartridgeData.RobotHeight);
         if (robotMissile && PlayerInRoom
             && Playfield.MissileHitsSprite(
                 _robotMissileHorizPos, robotMissileY, robotMissileW, robotMissileH,
@@ -1568,7 +1569,9 @@ public sealed class Simulation
             bool hitPf = Playfield.SpriteHitsPlayfield(
                 _mazeOffset, _mazePF0Value, _playerStartingLocation, robotX, robotTop, CartridgeData.RobotHeight, graphic);
             bool hitPlayer = PlayerInRoom
-                && BoxesOverlap(robotX, robotTop, 8, robotDisplayHeight, Playfield.SpriteColorClock(_playerHorizPos), playerTop, 8, playerDisplayHeight);
+                && Playfield.SpritesOverlap(
+                    Playfield.SpriteColorClock(_playerHorizPos), playerTop, playerGraphic, PlayerReflects(),
+                    robotX, robotTop, graphic);
             bool hitPlayerMissile = playerMissile
                 && Playfield.MissileHitsSprite(
                     Playfield.SpriteColorClock(_playerMissileHorizPos), playerMissileY, playerMissileW, playerMissileH,
@@ -1724,6 +1727,7 @@ public sealed class Simulation
             ColorRobot = _colorRobot,
             ColorPlayfield = _colorPlayfield,
             ColorBackground = _colorBackground,
+            ColorScore = (byte)(CartridgeData.ScoreColor ^ _colorEor),
             AudC0 = _audC0,
             AudF0 = _audF0,
             AudV0 = _audV0,
